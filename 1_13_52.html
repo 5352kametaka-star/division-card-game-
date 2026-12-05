@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>わり算トランプ カード印刷シート（小学校3年算数）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 基本フォント・印刷カラー強制設定 */
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .font-maru {
+            font-family: 'Zen Maru Gothic', 'Noto Sans JP', sans-serif;
+        }
+
+        /* A4縦向きページコンテナ（210mm x 297mm） */
+        .a4-page {
+            width: 210mm;
+            height: 297mm;
+            background: #ffffff;
+            margin: 24px auto;
+            padding: 8mm 10mm;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ページ上下のメタ情報（切り取り余白内） */
+        .page-meta {
+            height: 5.5mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 8.5pt;
+            color: #64748b;
+            padding: 0 1mm;
+        }
+
+        /* 3行×3列のトランプグリッド（1枚あたり 約63.3mm x 89.3mm） */
+        .trump-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 268mm; /* 297mm - padding(16mm) - meta(13mm) */
+            border-top: 1.5px dashed #94a3b8;
+            border-left: 1.5px dashed #94a3b8;
+        }
+
+        /* 個別カード枠（切り取り点線） */
+        .trump-slot {
+            border-right: 1.5px dashed #94a3b8;
+            border-bottom: 1.5px dashed #94a3b8;
+            padding: 3.5mm;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            background-color: #ffffff;
+        }
+
+        /* トランプカード本体（60mm x 88mm 基準の角丸枠） */
+        .trump-card {
+            width: 100%;
+            height: 100%;
+            border: 2.2px solid #334155;
+            border-radius: 10px;
+            padding: 3.5mm;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            background-color: #ffffff;
+        }
+
+        /* 赤スート（♥・♦）と黒スート（♠・♣）の色設定 */
+        .suit-red {
+            color: #dc2626;
+        }
+
+        .suit-black {
+            color: #0f172a;
+        }
+
+        /* 白黒印刷モード時 */
+        .bw-mode .suit-red {
+            color: #1e293b !important;
+        }
+        .bw-mode .card-border-red {
+            border-color: #334155 !important;
+            background-color: #ffffff !important;
+        }
+
+        .card-border-red {
+            border-color: #ef4444;
+            background-color: #fffafa;
+        }
+
+        .card-border-black {
+            border-color: #1e293b;
+            background-color: #ffffff;
+        }
+
+        /* 左上・右下のスートインデックス */
+        .corner-mark {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+            user-select: none;
+        }
+
+        .corner-top {
+            align-self: flex-start;
+        }
+
+        .corner-bottom {
+            align-self: flex-end;
+            transform: rotate(180deg);
+        }
+
+        .suit-symbol {
+            font-size: 20pt;
+            font-weight: 700;
+        }
+
+        /* 中央のわり算式 */
+        .equation-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1mm 0;
+        }
+
+        .equation-text {
+            font-size: 27pt;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            color: #0f172a;
+            white-space: nowrap;
+        }
+
+        .equation-sub {
+            font-size: 8pt;
+            color: #94a3b8;
+            margin-top: 2mm;
+            font-weight: 700;
+        }
+
+        /* ジョーカー専用スタイル */
+        .joker-card {
+            border: 2.5px solid #7c3aed;
+            background: linear-gradient(135deg, #faf5ff 0%, #ffffff 50%, #fdf2f8 100%);
+        }
+
+        .bw-mode .joker-card {
+            border-color: #0f172a !important;
+            background: #ffffff !important;
+        }
+
+        /* ミニ早見表カードスタイル */
+        .answer-key-card {
+            border: 2px solid #0284c7;
+            background-color: #f0f9ff;
+            padding: 2.5mm 3mm;
+        }
+
+        .bw-mode .answer-key-card {
+            border-color: #334155 !important;
+            background-color: #f8fafc !important;
+        }
+
+        /* 裏面デザイン（透け防止トランプ格子柄） */
+        .card-back {
+            width: 100%;
+            height: 100%;
+            border: 2.2px solid #1e3a8a;
+            border-radius: 10px;
+            padding: 2.5mm;
+            box-sizing: border-box;
+            background-color: #ffffff;
+        }
+
+        .card-back-inner {
+            width: 100%;
+            height: 100%;
+            border: 1.5px solid #2563eb;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #eff6ff;
+            background-image:
+                linear-gradient(45deg, #bfdbfe 25%, transparent 25%),
+                linear-gradient(-45deg, #bfdbfe 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #bfdbfe 75%),
+                linear-gradient(-45deg, transparent 75%, #bfdbfe 75%);
+            background-size: 12px 12px;
+            background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+        }
+
+        .bw-mode .card-back {
+            border-color: #1e293b !important;
+        }
+        .bw-mode .card-back-inner {
+            border-color: #475569 !important;
+            background-color: #f1f5f9 !important;
+            background-image:
+                linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+                linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+                linear-gradient(-45deg, transparent 75%, #cbd5e1 75%) !important;
+        }
+
+        /* 画面幅が狭い端末でのプレビュー横スクロール対応 */
+        @media screen and (max-width: 860px) {
+            .preview-wrapper {
+                overflow-x: auto;
+                padding: 0 12px;
+            }
+        }
+
+        /* =========================================
+           印刷用メディアクエリ（A4縦向きぴったり設定）
+           ========================================= */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+
+            html, body {
+                width: 210mm;
+                height: auto;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .preview-wrapper {
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+
+            .a4-page {
+                width: 210mm;
+                height: 297mm;
+                margin: 0 !important;
+                padding: 7mm 9mm !important;
+                box-shadow: none !important;
+                page-break-after: always;
+                break-after: page;
+            }
+
+            .a4-page:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- 操作ナビゲーションバー（印刷時は自動非表示） -->
+    <header class="no-print sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            
+            <!-- タイトル -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center font-maru font-black text-lg shadow-sm shrink-0">
+                    ÷
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">
+                        わり算トランプ カード印刷シート（1〜13全52枚＋ジョーカー）
+                    </h1>
+                    <p class="text-xs text-slate-500">
+                        小学校3年 算数（÷7・8・9 重点配置）｜A4縦向き・9枚/ページ
+                    </p>
+                </div>
+            </div>
+
+            <!-- 右側アクションボタン群 -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- カラー / 白黒切替 -->
+                <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-medium">
+                    <button type="button" id="btnColor" class="px-2.5 py-1.5 rounded-md bg-white text-rose-600 shadow-sm font-bold transition cursor-pointer">
+                        カラー（赤・黒）
+                    </button>
+                    <button type="button" id="btnBw" class="px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                        白黒印刷用
+                    </button>
+                </div>
+
+                <!-- 印刷ボタン -->
+                <button type="button" onclick="handlePrint()" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-xl shadow-md transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    <span>A4縦で印刷する</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 表示セット切替タブ -->
+        <div class="bg-slate-50 border-t border-slate-200/80 px-4 py-2">
+            <div class="max-w-6xl mx-auto flex flex-wrap items-center gap-1.5">
+                <button type="button" data-mode="full" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition cursor-pointer">
+                    1. 全53枚＋早見表＋裏面柄（1〜13・全7ページ）
+                </button>
+                <button type="button" data-mode="kuku" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">
+                    2. 九九の範囲のみ（1〜9の36枚＋ジョーカー・全5ページ）
+                </button>
+                <button type="button" data-mode="back" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">
+                    3. 裏面柄シートのみ（透け防止・両面印刷用）
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 印刷手順の案内バナー（プレビュー環境でのブロック対策） -->
+    <div class="no-print max-w-4xl mx-auto mt-4 px-4">
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <span class="inline-block bg-sky-600 text-white font-bold px-2 py-0.5 rounded mr-1.5">印刷方法</span>
+                プレビュー画面内で印刷ボタンが反応しない場合は、画面右上のダウンロードボタンからこのHTMLファイルを保存してブラウザで開き、<strong>Ctrl + P</strong>（Macは <strong>Command + P</strong>）を押して印刷してください（用紙サイズ：A4・縦向き）。
+            </div>
+        </div>
+    </div>
+
+    <!-- A4シート出力コンテナ -->
+    <main id="pagesContainer" class="preview-wrapper">
+        <!-- JavaScriptでA4ページを自動生成 -->
+    </main>
+
+    <script>
+        /**
+         * わり算トランプ全52枚データ（1〜13 × 4スート）
+         * 除数 ÷7, ÷8, ÷9 を重点配置し、作れないランクのみ ÷6, ÷5, ÷4 で補完
+         */
+        const TRUMP_RANKS = [
+            {
+                rank: 1,
+                label: '1 (A)',
+                cards: [
+                    { suit: '♠', eq: '7 ÷ 7' },
+                    { suit: '♥', eq: '8 ÷ 8' },
+                    { suit: '♦', eq: '9 ÷ 9' },
+                    { suit: '♣', eq: '6 ÷ 6' }
+                ]
+            },
+            {
+                rank: 2,
+                label: '2',
+                cards: [
+                    { suit: '♠', eq: '14 ÷ 7' },
+                    { suit: '♥', eq: '16 ÷ 8' },
+                    { suit: '♦', eq: '18 ÷ 9' },
+                    { suit: '♣', eq: '12 ÷ 6' }
+                ]
+            },
+            {
+                rank: 3,
+                label: '3',
+                cards: [
+                    { suit: '♠', eq: '21 ÷ 7' },
+                    { suit: '♥', eq: '24 ÷ 8' },
+                    { suit: '♦', eq: '27 ÷ 9' },
+                    { suit: '♣', eq: '18 ÷ 6' }
+                ]
+            },
+            {
+                rank: 4,
+                label: '4',
+                cards: [
+                    { suit: '♠', eq: '28 ÷ 7' },
+                    { suit: '♥', eq: '32 ÷ 8' },
+                    { suit: '♦', eq: '36 ÷ 9' },
+                    { suit: '♣', eq: '24 ÷ 6' }
+                ]
+            },
+            {
+                rank: 5,
+                label: '5',
+                cards: [
+                    { suit: '♠', eq: '35 ÷ 7' },
+                    { suit: '♥', eq: '40 ÷ 8' },
+                    { suit: '♦', eq: '45 ÷ 9' },
+                    { suit: '♣', eq: '30 ÷ 6' }
+                ]
+            },
+            {
+                rank: 6,
+                label: '6',
+                cards: [
+                    { suit: '♠', eq: '42 ÷ 7' },
+                    { suit: '♥', eq: '48 ÷ 8' },
+                    { suit: '♦', eq: '54 ÷ 9' },
+                    { suit: '♣', eq: '36 ÷ 6' }
+                ]
+            },
+            {
+                rank: 7,
+                label: '7',
+                cards: [
+                    { suit: '♠', eq: '49 ÷ 7' },
+                    { suit: '♥', eq: '56 ÷ 8' },
+                    { suit: '♦', eq: '63 ÷ 9' },
+                    { suit: '♣', eq: '42 ÷ 6' }
+                ]
+            },
+            {
+                rank: 8,
+                label: '8',
+                cards: [
+                    { suit: '♠', eq: '56 ÷ 7' },
+                    { suit: '♥', eq: '64 ÷ 8' },
+                    { suit: '♦', eq: '72 ÷ 9' },
+                    { suit: '♣', eq: '48 ÷ 6' }
+                ]
+            },
+            {
+                rank: 9,
+                label: '9',
+                cards: [
+                    { suit: '♠', eq: '63 ÷ 7' },
+                    { suit: '♥', eq: '72 ÷ 8' },
+                    { suit: '♦', eq: '81 ÷ 9' },
+                    { suit: '♣', eq: '54 ÷ 6' }
+                ]
+            },
+            {
+                rank: 10,
+                label: '10',
+                cards: [
+                    { suit: '♠', eq: '70 ÷ 7' },
+                    { suit: '♥', eq: '80 ÷ 8' },
+                    { suit: '♦', eq: '90 ÷ 9' },
+                    { suit: '♣', eq: '60 ÷ 6' }
+                ]
+            },
+            {
+                rank: 11,
+                label: '11 (J)',
+                cards: [
+                    { suit: '♠', eq: '77 ÷ 7' },
+                    { suit: '♥', eq: '88 ÷ 8' },
+                    { suit: '♦', eq: '99 ÷ 9' },
+                    { suit: '♣', eq: '66 ÷ 6' }
+                ]
+            },
+            {
+                rank: 12,
+                label: '12 (Q)',
+                cards: [
+                    { suit: '♠', eq: '84 ÷ 7' },
+                    { suit: '♥', eq: '96 ÷ 8' },
+                    { suit: '♦', eq: '72 ÷ 6' },
+                    { suit: '♣', eq: '60 ÷ 5' }
+                ]
+            },
+            {
+                rank: 13,
+                label: '13 (K)',
+                cards: [
+                    { suit: '♠', eq: '91 ÷ 7' },
+                    { suit: '♥', eq: '78 ÷ 6' },
+                    { suit: '♦', eq: '65 ÷ 5' },
+                    { suit: '♣', eq: '52 ÷ 4' }
+                ]
+            }
+        ];
+
+        // 状態管理
+        let appState = {
+            mode: 'full', // 'full' | 'kuku' | 'back'
+            isBw: false
+        };
+
+        /**
+         * 印刷実行ハンドラ
+         */
+        function handlePrint() {
+            try {
+                window.print();
+            } catch (e) {
+                console.warn('Print blocked in sandbox preview:', e);
+            }
+        }
+
+        /**
+         * 通常のわり算カードHTML生成
+         */
+        function createDivisionCardHTML(card) {
+            const isRed = card.suit === '♥' || card.suit === '♦';
+            const colorClass = isRed ? 'suit-red' : 'suit-black';
+            const borderClass = isRed ? 'card-border-red' : 'card-border-black';
+
+            return `
+                <div class="trump-slot">
+                    <div class="trump-card ${borderClass}">
+                        <div class="corner-mark corner-top ${colorClass}">
+                            <span class="suit-symbol">${card.suit}</span>
+                        </div>
+                        <div class="equation-box font-maru">
+                            <div class="equation-text">${card.eq}</div>
+                        </div>
+                        <div class="corner-mark corner-bottom ${colorClass}">
+                            <span class="suit-symbol">${card.suit}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * ジョーカーカードHTML生成（マーク・イラストのみ、式なし）
+         */
+        function createJokerCardHTML() {
+            return `
+                <div class="trump-slot">
+                    <div class="trump-card joker-card">
+                        <div class="corner-mark corner-top text-purple-700">
+                            <span class="text-sm font-black tracking-widest font-maru">JOKER</span>
+                        </div>
+                        <div class="equation-box">
+                            <!-- 道化師（ジョーカー）のSVGマーク -->
+                            <svg class="w-24 h-24 text-purple-700" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- 道化師の帽子（3つの鈴付き） -->
+                                <path d="M22 52 C14 34, 24 18, 38 30 C44 14, 56 14, 62 30 C76 18, 86 34, 78 52 Z" fill="currentColor" opacity="0.15" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+                                <circle cx="20" cy="30" r="4.5" fill="currentColor"/>
+                                <circle cx="50" cy="14" r="4.5" fill="currentColor"/>
+                                <circle cx="80" cy="30" r="4.5" fill="currentColor"/>
+                                <!-- 顔の輪郭 -->
+                                <path d="M30 52 C30 68, 38 78, 50 78 C62 78, 70 68, 70 52" fill="#ffffff" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+                                <!-- 目と笑顔 -->
+                                <circle cx="42" cy="56" r="2.8" fill="currentColor"/>
+                                <circle cx="58" cy="56" r="2.8" fill="currentColor"/>
+                                <path d="M41 65 Q50 72 59 65" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>
+                                <!-- 襟のフリル -->
+                                <path d="M26 80 L38 76 L50 83 L62 76 L74 80" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <div class="font-maru font-black text-xl tracking-widest text-purple-800 mt-1">
+                                JOKER
+                            </div>
+                        </div>
+                        <div class="corner-mark corner-bottom text-purple-700">
+                            <span class="text-sm font-black tracking-widest font-maru">JOKER</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * グループに1枚置いておける「ミニ答え合わせ早見表カード」HTML生成
+         */
+        function createAnswerKeyCardHTML(maxRank) {
+            const rows = TRUMP_RANKS.filter(r => r.rank <= maxRank).map(r => {
+                const eqs = r.cards.map(c => c.eq.replace(/\s+/g, '')).join(' / ');
+                return `
+                    <div class="flex items-center justify-between border-b border-sky-200/80 py-[1.5px] text-[6.8pt] leading-tight">
+                        <span class="font-black text-sky-900 w-9 shrink-0">答え ${r.rank}</span>
+                        <span class="text-slate-700 font-medium truncate">${eqs}</span>
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="trump-slot">
+                    <div class="trump-card answer-key-card">
+                        <div class="text-center border-b-2 border-sky-400 pb-1 mb-0.5">
+                            <div class="font-maru font-black text-[9pt] text-sky-900">わり算トランプ 答え合わせ表</div>
+                            <div class="text-[6.5pt] text-sky-700">迷ったときだけ確認しよう！</div>
+                        </div>
+                        <div class="flex-1 flex flex-col justify-center overflow-hidden">
+                            ${rows}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * 空き枠（切り取り線のみ）HTML生成
+         */
+        function createEmptySlotHTML() {
+            return `
+                <div class="trump-slot">
+                    <div class="w-full h-full border border-dashed border-slate-200 rounded-lg flex items-center justify-center text-[8pt] text-slate-300">
+                        予備枠
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * 裏面柄カードHTML生成
+         */
+        function createBackCardHTML() {
+            return `
+                <div class="trump-slot">
+                    <div class="card-back">
+                        <div class="card-back-inner">
+                            <div class="bg-white/95 border-2 border-blue-800 rounded-lg px-3 py-2 text-center shadow-xs">
+                                <div class="text-[8pt] font-bold text-blue-800">3年算数</div>
+                                <div class="font-maru font-black text-[12pt] text-slate-900 leading-tight">わり算<br>トランプ</div>
+                                <div class="text-[9pt] mt-0.5 tracking-widest text-slate-700">♠♥♦♣</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * 裏面柄シート（A4縦1ページ・9枚配置）のセクションHTML生成
+         */
+        function createBackSheetSectionHTML(pageLabel = '裏面共通') {
+            let backCards = '';
+            for (let i = 0; i < 9; i++) {
+                backCards += createBackCardHTML();
+            }
+            return `
+                <section class="a4-page">
+                    <div class="page-meta">
+                        <span><strong>裏面柄シート（両面印刷・透け防止用）</strong>｜表面ページと同じ枚数だけ印刷して両面印刷に使えます</span>
+                        <span>わり算トランプ（A4縦・9枚/ページ）</span>
+                    </div>
+                    <div class="trump-grid">
+                        ${backCards}
+                    </div>
+                    <div class="page-meta">
+                        <span>※両面印刷（長辺とじ）で表面シートの裏に印刷するとカードが透けません。</span>
+                        <span>${pageLabel}</span>
+                    </div>
+                </section>
+            `;
+        }
+
+        /**
+         * 配列を9枚ずつのチャンクに分割
+         */
+        function chunkArray(array, size) {
+            const chunks = [];
+            for (let i = 0; i < array.length; i += size) {
+                chunks.push(array.slice(i, i + size));
+            }
+            return chunks;
+        }
+
+        /**
+         * 全ページを描画
+         */
+        function renderPages() {
+            const container = document.getElementById('pagesContainer');
+            if (appState.isBw) {
+                container.classList.add('bw-mode');
+            } else {
+                container.classList.remove('bw-mode');
+            }
+
+            // 裏面柄シートのみモードの場合
+            if (appState.mode === 'back') {
+                container.innerHTML = createBackSheetSectionHTML('裏面共通');
+                return;
+            }
+
+            // 表面カードリストの構築
+            const maxRank = appState.mode === 'kuku' ? 9 : 13;
+            const targetRanks = TRUMP_RANKS.filter(r => r.rank <= maxRank);
+
+            const cardHTMLList = [];
+            targetRanks.forEach(group => {
+                group.cards.forEach(card => {
+                    cardHTMLList.push(createDivisionCardHTML(card));
+                });
+            });
+
+            // ジョーカー1枚（マークのみ）を追加
+            cardHTMLList.push(createJokerCardHTML());
+
+            // ミニ早見表カード1枚を追加
+            cardHTMLList.push(createAnswerKeyCardHTML(maxRank));
+
+            // 9枚ずつA4ページに分割
+            const pages = chunkArray(cardHTMLList, 9);
+            const includeBackSheet = appState.mode === 'full';
+            const totalPagesCount = includeBackSheet ? pages.length + 1 : pages.length;
+
+            const titleLabel = appState.mode === 'kuku'
+                ? '九九の範囲セット（1〜9の36枚＋ジョーカー＋早見表）'
+                : 'フルセット（1〜13の全52枚＋ジョーカー＋早見表＋裏面柄）';
+
+            let pagesHTML = pages.map((pageCards, pageIndex) => {
+                // 最後のページで9枚に満たない分は予備枠で埋める
+                const filledCards = [...pageCards];
+                while (filledCards.length < 9) {
+                    filledCards.push(createEmptySlotHTML());
+                }
+
+                return `
+                    <section class="a4-page">
+                        <div class="page-meta">
+                            <span><strong>わり算トランプ：${titleLabel}</strong></span>
+                            <span>点線に沿って切り取り（9枚/ページ）</span>
+                        </div>
+                        <div class="trump-grid">
+                            ${filledCards.join('')}
+                        </div>
+                        <div class="page-meta">
+                            <span>小学校3年 算数「わり算（÷7・8・9 重点練習）」教材</span>
+                            <span>ページ ${pageIndex + 1} / ${totalPagesCount}</span>
+                        </div>
+                    </section>
+                `;
+            }).join('');
+
+            // フルセット（1番）の場合は7ページ目に裏面柄シートを追加
+            if (includeBackSheet) {
+                pagesHTML += createBackSheetSectionHTML(`ページ ${totalPagesCount} / ${totalPagesCount}（裏面柄）`);
+            }
+
+            container.innerHTML = pagesHTML;
+        }
+
+        /**
+         * イベント初期化
+         */
+        function init() {
+            const btnColor = document.getElementById('btnColor');
+            const btnBw = document.getElementById('btnBw');
+
+            btnColor.addEventListener('click', () => {
+                appState.isBw = false;
+                btnColor.className = 'px-2.5 py-1.5 rounded-md bg-white text-rose-600 shadow-sm font-bold transition cursor-pointer';
+                btnBw.className = 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                renderPages();
+            });
+
+            btnBw.addEventListener('click', () => {
+                appState.isBw = true;
+                btnBw.className = 'px-2.5 py-1.5 rounded-md bg-white text-slate-900 shadow-sm font-bold transition cursor-pointer';
+                btnColor.className = 'px-2.5 py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                renderPages();
+            });
+
+            const modeButtons = document.querySelectorAll('.mode-btn');
+            modeButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    appState.mode = btn.dataset.mode;
+                    modeButtons.forEach(b => {
+                        b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+                    });
+                    btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition cursor-pointer';
+                    renderPages();
+                });
+            });
+
+            renderPages();
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
